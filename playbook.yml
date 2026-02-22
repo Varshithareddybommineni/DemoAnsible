@@ -1,0 +1,66 @@
+---
+- name: Conditional Restart with Multiple Checks
+  hosts: localhost
+- name: Conditional Restart with Multiple Checks
+  hosts: app_servers
+  become: yes
+
+  vars:
+    service_name: nginx
+    memory_limit: 500   # in MB
+
+  tasks:
+
+    - name: Check OS
+      debug:
+        msg: "Running on Ubuntu"
+      when: ansible_distribution == "Ubuntu"
+
+    - name: Get memory usage
+      shell: free -m | awk '/Mem:/ {print $3}'
+      register: memory_usage
+
+    - name: Check service status
+      command: systemctl is-active {{ service_name }}
+      register: service_status
+      ignore_errors: yes
+
+    - name: Restart service if conditions match
+      systemd:
+        name: "{{ service_name }}"
+        state: restarted
+      when:
+        - ansible_distribution == "Ubuntu"
+        - service_status.stdout == "active"
+        - memory_usage.stdout | int > memory_limit
+  become: yes
+
+  vars:
+    service_name: nginx
+    memory_limit: 500   # in MB
+
+  tasks:
+
+    - name: Check OS
+      debug:
+        msg: "Running on Ubuntu"
+      when: ansible_distribution == "Ubuntu"
+
+    - name: Get memory usage
+      shell: free -m | awk '/Mem:/ {print $3}'
+      register: memory_usage
+
+    - name: Check service status
+      command: systemctl is-active {{ service_name }}
+      register: service_status
+      ignore_errors: yes
+
+    - name: Restart service if conditions match
+      systemd:
+        name: "{{ service_name }}"
+        state: restarted
+      when:
+        - ansible_distribution == "Ubuntu"
+        - service_status.stdout == "active"
+        - memory_usage.stdout | int > memory_limit
+
